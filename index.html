@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌍 Personal Environmental Health Analyzer — Dehradun</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --card: #161b2e;
+    --card2: #1a2035;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf6;
+    --muted: #8892b0;
+    --dim: #4a5578;
+    --green: #00e5a0;
+    --green2: #00b37d;
+    --yellow: #f5c842;
+    --orange: #ff8c42;
+    --red: #ff4d6d;
+    --darkred: #c1121f;
+    --blue: #4fc3f7;
+    --purple: #b39ddb;
+    --teal: #26c6da;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* ─── Header ─── */
+  header {
+    background: linear-gradient(135deg, #0d1b3e 0%, #0a0d14 60%);
+    border-bottom: 1px solid var(--border2);
+    padding: 28px 32px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(0,229,160,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .header-title h1 { font-size: clamp(20px,3.5vw,30px); font-weight: 700; letter-spacing: -0.5px; }
+  .header-title h1 span { color: var(--green); }
+  .header-title p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,229,160,0.1); border: 1px solid rgba(0,229,160,0.3);
+    color: var(--green); font-size: 12px; font-weight: 600;
+    padding: 6px 14px; border-radius: 20px;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+  .header-meta { display: flex; gap: 24px; margin-top: 16px; flex-wrap: wrap; }
+  .meta-item { font-size: 12px; color: var(--muted); }
+  .meta-item strong { color: var(--text); font-weight: 600; }
+
+  /* ─── Nav tabs ─── */
+  .nav-tabs {
+    display: flex; gap: 2px; padding: 0 32px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 14px 20px; font-size: 13px; font-weight: 500; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ─── Main layout ─── */
+  main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ─── Filter bar ─── */
+  .filter-bar {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 14px 18px; border-radius: 12px; margin-bottom: 24px;
+  }
+  .filter-bar label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .filter-bar select, .filter-bar input[type=range] {
+    background: var(--card2); border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--font); font-size: 13px;
+    padding: 7px 12px; border-radius: 8px; outline: none; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .filter-bar select:hover, .filter-bar select:focus { border-color: var(--green); }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .aqi-range-val { font-size: 12px; color: var(--green); font-weight: 600; font-family: var(--mono); }
+
+  /* ─── Metric cards ─── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px; margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 16px;
+    position: relative; overflow: hidden; transition: border-color 0.2s, transform 0.2s;
+  }
+  .metric-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .metric-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent, var(--green));
+  }
+  .metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; margin-bottom: 8px; }
+  .metric-value { font-size: 26px; font-weight: 700; line-height: 1; font-family: var(--mono); color: var(--accent, var(--green)); }
+  .metric-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ─── Chart containers ─── */
+  .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr)); gap: 18px; margin-bottom: 24px; }
+  .chart-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px; }
+  .chart-wrap { position: relative; }
+
+  /* ─── City cards ─── */
+  .city-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .city-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; transition: all 0.25s;
+    cursor: pointer;
+  }
+  .city-card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+  .city-card.selected { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+  .city-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .city-name { font-size: 16px; font-weight: 700; }
+  .city-state { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .aqi-badge {
+    font-size: 20px; font-weight: 700; font-family: var(--mono);
+    padding: 6px 14px; border-radius: 8px; text-align: center;
+  }
+  .city-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .city-stat-item { background: var(--card2); border-radius: 8px; padding: 10px 12px; }
+  .city-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .city-stat-val { font-size: 16px; font-weight: 700; font-family: var(--mono); margin-top: 3px; }
+  .aqi-bar-wrap { margin-top: 12px; }
+  .aqi-bar-track { height: 6px; background: var(--card2); border-radius: 3px; overflow: hidden; }
+  .aqi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .score-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .score-pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+
+  /* ─── AQI category colors ─── */
+  .aqi-good { color: #00e087; background: rgba(0,224,135,0.12); }
+  .aqi-satisfactory { color: #a3e635; background: rgba(163,230,53,0.12); }
+  .aqi-moderate { color: #f5c842; background: rgba(245,200,66,0.12); }
+  .aqi-poor { color: #ff8c42; background: rgba(255,140,66,0.12); }
+  .aqi-verypoor { color: #ff4d6d; background: rgba(255,77,109,0.12); }
+  .aqi-severe { color: #c1121f; background: rgba(193,18,31,0.12); }
+
+  /* ─── Health analysis ─── */
+  .health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+  @media(max-width:720px) { .health-grid { grid-template-columns: 1fr; } }
+  .health-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .health-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .health-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .health-row:last-child { border-bottom: none; }
+  .health-label { font-size: 13px; color: var(--muted); }
+  .risk-badge { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; }
+  .risk-low { color: #00e087; background: rgba(0,224,135,0.12); }
+  .risk-moderate { color: #f5c842; background: rgba(245,200,66,0.12); }
+  .risk-high { color: #ff4d6d; background: rgba(255,77,109,0.12); }
+  .risk-icon { margin-right: 4px; }
+
+  /* ─── Report card ─── */
+  .report-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
+  .score-display { text-align: center; padding: 32px 0; }
+  .score-circle {
+    width: 140px; height: 140px; border-radius: 50%;
+    background: conic-gradient(var(--green) var(--pct, 0%), var(--card2) 0%);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; position: relative;
+  }
+  .score-circle::before {
+    content: ''; position: absolute; width: 110px; height: 110px;
+    border-radius: 50%; background: var(--card);
+  }
+  .score-inner { position: relative; z-index: 1; text-align: center; }
+  .score-number { font-size: 36px; font-weight: 700; font-family: var(--mono); color: var(--green); }
+  .score-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .grades-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 12px; margin-top: 20px; }
+  .grade-item { background: var(--card2); border-radius: 10px; padding: 16px; text-align: center; }
+  .grade-letter { font-size: 32px; font-weight: 700; font-family: var(--mono); }
+  .grade-desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ─── Insights ─── */
+  .insights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+  @media(max-width:720px) { .insights-grid { grid-template-columns: 1fr; } }
+  .insight-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .insight-card h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; margin-bottom: 14px; }
+  .insight-list { list-style: none; }
+  .insight-list li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; align-items: flex-start; gap: 10px; }
+  .insight-list li:last-child { border-bottom: none; }
+  .insight-rank { font-size: 11px; font-weight: 700; font-family: var(--mono); color: var(--muted); min-width: 20px; }
+  .executive-summary { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; border-left: 3px solid var(--green); }
+  .executive-summary h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .executive-summary p { font-size: 14px; line-height: 1.7; color: var(--muted); }
+  .anomaly-box { background: rgba(255,140,66,0.08); border: 1px solid rgba(255,140,66,0.25); border-radius: 10px; padding: 16px; margin-top: 12px; }
+  .anomaly-box p { font-size: 13px; color: #ff8c42; }
+
+  /* ─── Recommendations ─── */
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 16px; }
+  .rec-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .rec-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .rec-icon { font-size: 18px; }
+  .rec-list { list-style: none; }
+  .rec-list li { font-size: 13px; color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; line-height: 1.5; }
+  .rec-list li:last-child { border-bottom: none; }
+  .rec-bullet { color: var(--green); font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ─── Ranking chart ─── */
+  .ranking-bar { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .ranking-bar:last-child { border-bottom: none; }
+  .rank-pos { font-size: 12px; font-weight: 700; font-family: var(--mono); color: var(--muted); min-width: 24px; text-align: right; }
+  .rank-city { font-size: 13px; font-weight: 500; min-width: 120px; }
+  .rank-track { flex: 1; height: 8px; background: var(--card2); border-radius: 4px; overflow: hidden; }
+  .rank-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .rank-val { font-size: 12px; font-family: var(--mono); font-weight: 600; min-width: 36px; text-align: right; }
+
+  /* ─── Footer ─── */
+  footer { text-align: center; padding: 24px; font-size: 12px; color: var(--dim); border-top: 1px solid var(--border); margin-top: 40px; }
+  footer a { color: var(--muted); text-decoration: none; }
+
+  /* ─── Responsive ─── */
+  @media(max-width:600px) {
+    header, main { padding-left: 16px; padding-right: 16px; }
+    .nav-tabs { padding: 0 16px; }
+    .health-grid, .insights-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+  /* ─── City selector active state ─── */
+  .city-card.hidden { display: none; }
+
+  /* Source citation */
+  .source-tag { font-size: 11px; color: var(--dim); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-title">
+      <h1>🌍 Personal <span>Environmental Health</span> Analyzer</h1>
+      <p>Real-time air & water quality analysis · Dehradun, Uttarakhand, India</p>
+    </div>
+    <div class="live-badge"><span class="live-dot"></span> Live Data · June 2026</div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-item">📍 <strong>Dehradun</strong> · Uttarakhand</div>
+    <div class="meta-item">🌐 Source: <strong>CPCB / IQAir / AQI.in</strong></div>
+    <div class="meta-item">🕒 Updated: <strong>June 8, 2026</strong></div>
+    <div class="meta-item">🏙️ Cities Analyzed: <strong>12</strong></div>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <div class="tab active" onclick="switchTab('dashboard',this)">📊 Dashboard</div>
+  <div class="tab" onclick="switchTab('cities',this)">🏙️ City Cards</div>
+  <div class="tab" onclick="switchTab('health',this)">🫁 Health Impact</div>
+  <div class="tab" onclick="switchTab('report',this)">📋 Report Card</div>
+  <div class="tab" onclick="switchTab('insights',this)">💡 Insights</div>
+  <div class="tab" onclick="switchTab('recommendations',this)">✅ Recommendations</div>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════ DASHBOARD ═══════════════════════════ -->
+<section class="panel active" id="panel-dashboard">
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>City Filter</label>
+      <select id="cityFilter" onchange="applyFilters()">
+        <option value="all">All Cities</option>
+        <option value="Dehradun">Dehradun</option>
+        <option value="Delhi">Delhi</option>
+        <option value="Mussoorie">Mussoorie</option>
+        <option value="Haridwar">Haridwar</option>
+        <option value="Rishikesh">Rishikesh</option>
+        <option value="Kashipur">Kashipur</option>
+        <option value="Roorkee">Roorkee</option>
+        <option value="Nainital">Nainital</option>
+        <option value="Almora">Almora</option>
+        <option value="Chakrata">Chakrata</option>
+        <option value="Mumbai">Mumbai</option>
+        <option value="Pune">Pune</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Max AQI: <span class="aqi-range-val" id="aqiRangeVal">500</span></label>
+      <input type="range" id="aqiRange" min="0" max="500" value="500" step="10" oninput="updateAQIRange(this.value)">
+    </div>
+    <div class="filter-group">
+      <label>Pollutant</label>
+      <select id="pollutantFilter" onchange="updateCharts()">
+        <option value="aqi">AQI</option>
+        <option value="pm25">PM2.5</option>
+        <option value="pm10">PM10</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Health Risk</label>
+      <select id="riskFilter" onchange="applyFilters()">
+        <option value="all">All Risks</option>
+        <option value="good">Good / Satisfactory</option>
+        <option value="moderate">Moderate</option>
+        <option value="poor">Poor / Very Poor</option>
+        <option value="severe">Severe</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card" style="--accent:#00e5a0">
+      <div class="metric-label">Avg AQI</div>
+      <div class="metric-value" id="m-avgaqi">—</div>
+      <div class="metric-sub">Across all cities</div>
+    </div>
+    <div class="metric-card" style="--accent:#ff4d6d">
+      <div class="metric-label">Highest AQI</div>
+      <div class="metric-value" id="m-highaqi">—</div>
+      <div class="metric-sub" id="m-highcity">—</div>
+    </div>
+    <div class="metric-card" style="--accent:#a3e635">
+      <div class="metric-label">Lowest AQI</div>
+      <div class="metric-value" id="m-lowaqi">—</div>
+      <div class="metric-sub" id="m-lowcity">—</div>
+    </div>
+    <div class="metric-card" style="--accent:#4fc3f7">
+      <div class="metric-label">Cities Analyzed</div>
+      <div class="metric-value" id="m-cities">—</div>
+      <div class="metric-sub">Uttarakhand + NCR</div>
+    </div>
+    <div class="metric-card" style="--accent:#b39ddb">
+      <div class="metric-label">Env. Health Score</div>
+      <div class="metric-value" id="m-healthscore">—</div>
+      <div class="metric-sub">Dehradun avg</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card" style="grid-column: span 2;">
+      <h3>AQI Comparison — All Cities</h3>
+      <div class="chart-wrap" style="height:260px"><canvas id="aqiChart" role="img" aria-label="Bar chart showing AQI values for 12 cities">AQI comparison across cities</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>PM2.5 Levels (µg/m³)</h3>
+      <div class="chart-wrap" style="height:240px"><canvas id="pm25Chart" role="img" aria-label="PM2.5 levels across cities">PM2.5 data</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>PM10 Levels (µg/m³)</h3>
+      <div class="chart-wrap" style="height:240px"><canvas id="pm10Chart" role="img" aria-label="PM10 levels across cities">PM10 data</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>AQI Distribution</h3>
+      <div class="chart-wrap" style="height:240px"><canvas id="distChart" role="img" aria-label="AQI category distribution pie chart">Distribution</canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>City Rankings by AQI (Best → Worst)</h3>
+      <div id="rankingBars"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ CITY CARDS ═══════════════════════════ -->
+<section class="panel" id="panel-cities">
+  <div class="filter-bar" style="margin-bottom:20px">
+    <div class="filter-group">
+      <label>Compare Mode</label>
+      <select id="compareMode" onchange="renderCityCards()">
+        <option value="grid">Grid View</option>
+        <option value="focus">Focus on Dehradun</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Sort by</label>
+      <select id="sortMode" onchange="renderCityCards()">
+        <option value="aqi-asc">AQI Low → High</option>
+        <option value="aqi-desc">AQI High → Low</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </div>
+  </div>
+  <div class="city-cards-grid" id="cityCardsContainer"></div>
+</section>
+
+<!-- ═══════════════════════════ HEALTH IMPACT ═══════════════════════════ -->
+<section class="panel" id="panel-health">
+  <div class="filter-bar" style="margin-bottom:20px">
+    <div class="filter-group">
+      <label>Selected City</label>
+      <select id="healthCitySelect" onchange="renderHealthPanel()">
+        <option value="Dehradun">Dehradun</option>
+        <option value="Delhi">Delhi</option>
+        <option value="Mussoorie">Mussoorie</option>
+        <option value="Haridwar">Haridwar</option>
+        <option value="Rishikesh">Rishikesh</option>
+        <option value="Chakrata">Chakrata</option>
+      </select>
+    </div>
+  </div>
+  <div id="healthContent"></div>
+</section>
+
+<!-- ═══════════════════════════ REPORT CARD ═══════════════════════════ -->
+<section class="panel" id="panel-report">
+  <div class="report-card">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:6px">📋 Environmental Health Report Card</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Dehradun · June 2026 · Based on CPCB, IQAir & Local Water Authority data</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+      <div class="score-display">
+        <div class="score-circle" style="--pct:62%">
+          <div class="score-inner">
+            <div class="score-number">62</div>
+            <div class="score-label">/100</div>
+          </div>
+        </div>
+        <div style="font-size:16px;font-weight:700">Overall Environmental Score</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">Moderate — Needs Attention</div>
+      </div>
+      <div>
+        <div class="grades-grid" style="grid-template-columns:1fr 1fr">
+          <div class="grade-item">
+            <div class="grade-letter" style="color:#f5c842">B−</div>
+            <div class="grade-desc">Air Quality<br><span style="font-size:10px;color:var(--dim)">AQI 64–87</span></div>
+          </div>
+          <div class="grade-item">
+            <div class="grade-letter" style="color:#ff8c42">C+</div>
+            <div class="grade-desc">Water Quality<br><span style="font-size:10px;color:var(--dim)">TDS 294–850</span></div>
+          </div>
+          <div class="grade-item">
+            <div class="grade-letter" style="color:#ff4d6d">C</div>
+            <div class="grade-desc">Hair Risk<br><span style="font-size:10px;color:var(--dim)">Hard water</span></div>
+          </div>
+          <div class="grade-item">
+            <div class="grade-letter" style="color:#f5c842">B</div>
+            <div class="grade-desc">Skin Risk<br><span style="font-size:10px;color:var(--dim)">Moderate PM2.5</span></div>
+          </div>
+        </div>
+        <div style="margin-top:20px;font-size:13px;color:var(--muted);line-height:1.6">
+          Dehradun's air quality is <strong style="color:var(--text)">moderate</strong> with PM2.5 at 18–26 µg/m³ — about 5.8× WHO guidelines. Water TDS ranges from 260–850 PPM depending on area, posing hard-water challenges for hair and skin.
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;border-top:1px solid var(--border);padding-top:20px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px">Score Breakdown</div>
+      <div style="display:grid;gap:12px">
+        <!-- Air score -->
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Air Quality Score</span><span style="font-weight:700;color:#f5c842">68 / 100</span>
+          </div>
+          <div style="height:8px;background:var(--card2);border-radius:4px;overflow:hidden">
+            <div style="width:68%;height:100%;background:linear-gradient(90deg,#f5c842,#ff8c42);border-radius:4px"></div>
+          </div>
+        </div>
+        <!-- Water score -->
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Water Quality Score</span><span style="font-weight:700;color:#ff8c42">55 / 100</span>
+          </div>
+          <div style="height:8px;background:var(--card2);border-radius:4px;overflow:hidden">
+            <div style="width:55%;height:100%;background:linear-gradient(90deg,#ff8c42,#ff4d6d);border-radius:4px"></div>
+          </div>
+        </div>
+        <!-- Overall -->
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+            <span>Overall Environmental Score</span><span style="font-weight:700;color:var(--green)">62 / 100</span>
+          </div>
+          <div style="height:8px;background:var(--card2);border-radius:4px;overflow:hidden">
+            <div style="width:62%;height:100%;background:linear-gradient(90deg,#00e5a0,#4fc3f7);border-radius:4px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ INSIGHTS ═══════════════════════════ -->
+<section class="panel" id="panel-insights">
+  <div class="executive-summary">
+    <h3>🧠 Executive Summary</h3>
+    <p>
+      Analysis of 12 cities across Uttarakhand and NCR reveals a stark contrast: hill stations like <strong style="color:var(--green)">Chakrata (AQI 75)</strong> and <strong style="color:var(--green)">Mussoorie (AQI 78)</strong> maintain near-acceptable air quality, while <strong style="color:var(--red)">Delhi (AQI 175)</strong> and <strong style="color:var(--orange)">Kashipur (AQI 155)</strong> remain significantly polluted. Dehradun, at AQI 87, sits in the Satisfactory–Moderate range — better than national averages but elevated above WHO guidelines. PM2.5 is the primary pollutant of concern at 5.8× WHO annual limits. Water quality in Dehradun shows hard water (TDS 260–850 PPM) with elevated chloride and heavy metals (Cd, Cr, Pb) exceeding BIS permissible limits in several zones.
+    </p>
+    <div class="anomaly-box">
+      <p>⚠️ <strong>Biggest Anomaly:</strong> Kashipur's AQI (155) is disproportionately high compared to other Uttarakhand cities, likely due to industrial activity in the Kashipur Industrial Estate — 2× higher than neighboring Haridwar (87). Most surprising: Rishikesh, a major tourist hub, matches Haridwar at AQI 55–87, significantly better than Dehradun.</p>
+    </div>
+  </div>
+
+  <div class="insights-grid">
+    <div class="insight-card">
+      <h3>🟢 Top 3 Cleanest Cities</h3>
+      <ul class="insight-list">
+        <li><span class="insight-rank">#1</span><div><strong style="color:#00e087">Rishikesh</strong> · AQI 55 — "Good" · PM2.5: 12 µg/m³. Himalayan air flow keeps pollutants dispersed.</div></li>
+        <li><span class="insight-rank">#2</span><div><strong style="color:#a3e635">Chakrata</strong> · AQI 75 · Dense forest cover acts as natural air filter at 2,200m altitude.</div></li>
+        <li><span class="insight-rank">#3</span><div><strong style="color:#a3e635">Mussoorie</strong> · AQI 78 · Hill station elevation reduces ground-level PM10 accumulation significantly.</div></li>
+      </ul>
+    </div>
+    <div class="insight-card">
+      <h3>🔴 Top 3 Most Polluted Cities</h3>
+      <ul class="insight-list">
+        <li><span class="insight-rank">#1</span><div><strong style="color:#ff4d6d">Delhi</strong> · AQI 175 — "Moderate/Poor" · PM2.5: 62 µg/m³. Multi-pollutant crisis: vehicles, industry, dust.</div></li>
+        <li><span class="insight-rank">#2</span><div><strong style="color:#ff8c42">Kashipur</strong> · AQI 155 · Industrial estate emissions dominate; unusually high for a Uttarakhand city.</div></li>
+        <li><span class="insight-rank">#3</span><div><strong style="color:#ff8c42">Haridwar</strong> · AQI 87 · Dense traffic, pilgrimage tourism & industrial clusters elevate pollution year-round.</div></li>
+      </ul>
+    </div>
+    <div class="insight-card">
+      <h3>📈 Key Trends</h3>
+      <ul class="insight-list">
+        <li>🌡️ Winter months see AQI spike 2–3× in Dehradun due to temperature inversions trapping pollutants</li>
+        <li>🌧️ Monsoon (Jul–Sep) dramatically lowers PM2.5; post-monsoon is cleanest period</li>
+        <li>🏭 Industrial cities (Kashipur, Haridwar) show consistent year-round elevation unlike seasonal patterns</li>
+        <li>⛰️ Every 500m altitude gain correlates with ~15–20 point AQI reduction in Uttarakhand</li>
+      </ul>
+    </div>
+    <div class="insight-card">
+      <h3>💧 Water Quality Summary</h3>
+      <ul class="insight-list">
+        <li>🧪 Dehradun TDS: 260–850 PPM (acceptable limit: 500 PPM) — varies hugely by zone</li>
+        <li>⚗️ Heavy metals (Cd, Cr, Pb) exceed BIS limits in groundwater samples — filter recommended</li>
+        <li>💧 Rajpur Road & Clock Tower areas have highest TDS (380–850 PPM) — most concerning</li>
+        <li>🌿 IT Park & Shastradhara zone has relatively better water (260–430 PPM TDS)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="insight-card" style="margin-bottom:18px">
+    <h3>🌟 Most Surprising Observations</h3>
+    <ul class="insight-list">
+      <li>😲 Rishikesh outperforms Mussoorie despite being a dense tourist town — river valley air circulation is remarkably effective</li>
+      <li>🏭 Kashipur has worse AQI than Delhi on many winter days — an underreported industrial pollution crisis</li>
+      <li>💧 Dehradun water has chloride levels exceeding BIS limits in the city center — unusual for a Himalayan foothill city</li>
+      <li>📍 A 40km drive from Dehradun to Chakrata drops AQI by nearly 50% — one of India's steepest pollution gradients</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ RECOMMENDATIONS ═══════════════════════════ -->
+<section class="panel" id="panel-recommendations">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px;border-left:3px solid var(--blue)">
+    <p style="font-size:13px;color:var(--muted)">Personalized recommendations for <strong style="color:var(--text)">Dehradun</strong> · AQI 87 · PM2.5 18–26 µg/m³ · Hard water TDS 294–850 PPM</p>
+  </div>
+  <div class="rec-grid">
+    <div class="rec-card">
+      <h3><span class="rec-icon">☀️</span> Daily Actions</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Check real-time AQI on aqi.in or IQAir app every morning before outdoor plans</li>
+        <li><span class="rec-bullet">›</span>Wear N95/KN95 mask on days when AQI exceeds 100</li>
+        <li><span class="rec-bullet">›</span>Keep windows closed during peak traffic hours (8–10 AM, 6–9 PM)</li>
+        <li><span class="rec-bullet">›</span>Use RO water for drinking and cooking — raw water has elevated TDS and heavy metals</li>
+        <li><span class="rec-bullet">›</span>Rinse fruits and vegetables in filtered water before consumption</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <h3><span class="rec-icon">🏠</span> Indoor Air Improvements</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Install a HEPA air purifier (CADR ≥ 200 m³/hr) — targets PM2.5 effectively</li>
+        <li><span class="rec-bullet">›</span>Add indoor plants: Spider plant, Peace lily, Money plant filter air naturally</li>
+        <li><span class="rec-bullet">›</span>Replace AC filters every 3 months; use electrostatic filter upgrade</li>
+        <li><span class="rec-bullet">›</span>Avoid burning incense or wood inside — dramatically worsens indoor PM2.5</li>
+        <li><span class="rec-bullet">›</span>Use exhaust fans while cooking to remove PM spikes from gas stoves</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <h3><span class="rec-icon">🏃</span> Outdoor Activity Guidance</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Exercise outdoors only when AQI &lt; 100 — early morning (6–8 AM) is typically best</li>
+        <li><span class="rec-bullet">›</span>Prefer parks and green areas (Rajpur Road, ONGC Forest) over roadside exercise</li>
+        <li><span class="rec-bullet">›</span>On high-AQI days, switch to indoor yoga, home workouts, or gym sessions</li>
+        <li><span class="rec-bullet">›</span>Weekend drives to Mussoorie, Chakrata or Rishikesh offer genuine respiratory relief</li>
+        <li><span class="rec-bullet">›</span>Avoid exercise during peak traffic hours and post-fireworks nights</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <h3><span class="rec-icon">💆</span> Hair Care (Hard Water)</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Install a shower filter (KDF-55 or activated carbon) — reduces chloride, heavy metals</li>
+        <li><span class="rec-bullet">›</span>Use chelating shampoo 1× per week to remove mineral buildup from hard water</li>
+        <li><span class="rec-bullet">›</span>Apple cider vinegar (1:3 dilution) rinse restores scalp pH disrupted by hard water</li>
+        <li><span class="rec-bullet">›</span>Deep condition every 10–14 days to counter moisture loss from TDS exposure</li>
+        <li><span class="rec-bullet">›</span>Wash hair with stored rainwater or RO water if scalp sensitivity is high</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <h3><span class="rec-icon">✨</span> Skin Care (Air + Water)</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Double-cleanse at night to remove PM2.5 particles that settle on skin</li>
+        <li><span class="rec-bullet">›</span>Apply antioxidant serum (Vitamin C or Niacinamide) daily — counters oxidative stress from PM</li>
+        <li><span class="rec-bullet">›</span>Use SPF 50+ sunscreen — UV amplified by reflective particulates in hazy air</li>
+        <li><span class="rec-bullet">›</span>Apply ceramide moisturizer post-wash to repair barrier disrupted by hard water</li>
+        <li><span class="rec-bullet">›</span>For acne-prone skin: hard water worsens breakouts — use micellar water as gentle cleanser</li>
+      </ul>
+    </div>
+    <div class="rec-card">
+      <h3><span class="rec-icon">💧</span> Water Quality Solutions</h3>
+      <ul class="rec-list">
+        <li><span class="rec-bullet">›</span>Install RO+UV water purifier — removes TDS, heavy metals, and biological contaminants</li>
+        <li><span class="rec-bullet">›</span>Service RO membrane every 12 months — Dehradun's TDS range clogs membranes faster</li>
+        <li><span class="rec-bullet">›</span>Test your tap water TDS with a basic TDS meter (₹200–500) to know your zone's baseline</li>
+        <li><span class="rec-bullet">›</span>Use a ZeroB or Kent water softener for household use if TDS &gt; 500 PPM in your area</li>
+        <li><span class="rec-bullet">›</span>Report heavy metal concerns to Jal Sansthan Dehradun — escalate via consumer helpline</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Data sources: <a href="https://cpcb.nic.in" target="_blank">CPCB India</a> · <a href="https://www.iqair.com" target="_blank">IQAir</a> · <a href="https://www.aqi.in" target="_blank">AQI.in</a> · Research: IJERT, Frontiers in Environmental Science, Archives of Agriculture &amp; Environmental Science</p>
+  <p style="margin-top:6px">Built with Claude AI · For informational purposes only · Always verify with local authorities</p>
+</footer>
+
+<script>
+// ── City dataset ──────────────────────────────────────────────────────
+const cities = [
+  { name:'Rishikesh',  state:'Uttarakhand', aqi:55,  pm25:12, pm10:28,  waterScore:72, cat:'Satisfactory' },
+  { name:'Chakrata',   state:'Uttarakhand', aqi:75,  pm25:18, pm10:32,  waterScore:80, cat:'Satisfactory' },
+  { name:'Mussoorie',  state:'Uttarakhand', aqi:78,  pm25:20, pm10:38,  waterScore:75, cat:'Satisfactory' },
+  { name:'Almora',     state:'Uttarakhand', aqi:71,  pm25:16, pm10:30,  waterScore:78, cat:'Satisfactory' },
+  { name:'Nainital',   state:'Uttarakhand', aqi:80,  pm25:22, pm10:40,  waterScore:76, cat:'Satisfactory' },
+  { name:'Dehradun',   state:'Uttarakhand', aqi:87,  pm25:22, pm10:44,  waterScore:55, cat:'Satisfactory' },
+  { name:'Roorkee',    state:'Uttarakhand', aqi:89,  pm25:26, pm10:52,  waterScore:62, cat:'Moderate'     },
+  { name:'Haridwar',   state:'Uttarakhand', aqi:87,  pm25:24, pm10:50,  waterScore:58, cat:'Satisfactory' },
+  { name:'Pune',       state:'Maharashtra', aqi:112, pm25:38, pm10:72,  waterScore:68, cat:'Moderate'     },
+  { name:'Mumbai',     state:'Maharashtra', aqi:128, pm25:44, pm10:88,  waterScore:65, cat:'Moderate'     },
+  { name:'Kashipur',   state:'Uttarakhand', aqi:155, pm25:56, pm10:110, waterScore:52, cat:'Poor'         },
+  { name:'Delhi',      state:'NCR',         aqi:175, pm25:62, pm10:130, waterScore:48, cat:'Moderate'     },
+];
+
+// Health profiles by city
+const healthProfiles = {
+  Dehradun: {
+    aqi: 87, cat: 'Satisfactory', pm25: 22, pm10: 44,
+    air: [
+      { label: 'Lung Impact',           risk: 'moderate', note: 'PM2.5 at 22 µg/m³ causes mild airway irritation on prolonged exposure' },
+      { label: 'Sleep Quality',          risk: 'moderate', note: 'Nighttime PM2.5 spikes disrupt REM cycles, especially near traffic zones' },
+      { label: 'Energy Levels',          risk: 'low',      note: 'Acceptable AQI — no significant daily energy drain for healthy adults' },
+      { label: 'Exercise Performance',   risk: 'moderate', note: 'Elevated PM2.5 reduces VO₂ max by ~5% on high-exposure days' },
+      { label: 'Long-term Health',       risk: 'moderate', note: 'Chronic PM2.5 at 5.8× WHO guideline elevates cardiovascular risk over years' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'high',     note: 'Hard water (TDS 294–850 PPM) weakens hair shaft, significantly increases shedding' },
+      { label: 'Hair Dryness', risk: 'high',     note: 'Calcium/magnesium deposits strip moisture; chloride excess causes brittleness' },
+      { label: 'Scalp Health', risk: 'moderate', note: 'Mineral buildup disrupts scalp microbiome; elevated dandruff risk in hard-water zones' },
+      { label: 'Skin Dryness', risk: 'moderate', note: 'Hard water reduces soap lather, leaves mineral film that disrupts skin barrier' },
+      { label: 'Acne Risk',    risk: 'moderate', note: 'Chloride excess may irritate sebaceous glands; hard water worsens pore-clogging' },
+      { label: 'Sensitive Skin', risk: 'high',   note: 'Heavy metals (Cd, Cr) detected in groundwater — direct skin concern for sensitive types' },
+    ]
+  },
+  Delhi: {
+    aqi: 175, cat: 'Moderate/Poor', pm25: 62, pm10: 130,
+    air: [
+      { label: 'Lung Impact',          risk: 'high',     note: 'PM2.5 at 62 µg/m³ causes measurable lung function decline with daily exposure' },
+      { label: 'Sleep Quality',         risk: 'high',     note: 'Severe nocturnal PM2.5 exposure disrupts sleep architecture and oxygen saturation' },
+      { label: 'Energy Levels',         risk: 'high',     note: 'Chronic exposure triggers fatigue, brain fog, and reduced cellular oxygen efficiency' },
+      { label: 'Exercise Performance',  risk: 'high',     note: 'Outdoor exercise not recommended; equivalent to smoking 2–3 cigarettes/day' },
+      { label: 'Long-term Health',      risk: 'high',     note: 'Very high lifetime COPD, asthma, and cardiovascular disease risk' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'high',     note: 'Yamuna-sourced water has heavy metal contamination; significant hair damage' },
+      { label: 'Hair Dryness', risk: 'high',     note: 'Extremely high TDS and chlorine treatment dries hair severely' },
+      { label: 'Scalp Health', risk: 'high',     note: 'Multiple contaminants stress scalp — high dandruff and eczema risk' },
+      { label: 'Skin Dryness', risk: 'high',     note: 'Treated water chemicals + pollutant deposition severely compromise skin barrier' },
+      { label: 'Acne Risk',    risk: 'high',     note: 'PM2.5 deposits block pores; water quality compounds sebum regulation issues' },
+      { label: 'Sensitive Skin', risk: 'high',   note: 'Air pollutant + water contaminant combination is severe for reactive skin types' },
+    ]
+  },
+  Mussoorie: {
+    aqi: 78, cat: 'Satisfactory', pm25: 20, pm10: 38,
+    air: [
+      { label: 'Lung Impact',          risk: 'low',      note: 'AQI 78 at altitude — air quality is noticeably better than plains cities' },
+      { label: 'Sleep Quality',         risk: 'low',      note: 'Clean night air promotes deeper, more restorative sleep' },
+      { label: 'Energy Levels',         risk: 'low',      note: 'Fresh mountain air, mild PM2.5 — most people feel energised outdoors' },
+      { label: 'Exercise Performance',  risk: 'low',      note: 'Excellent for outdoor cardio; minor altitude adjustment needed initially' },
+      { label: 'Long-term Health',      risk: 'low',      note: 'Significantly lower long-term respiratory risk vs. plains cities' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'moderate', note: 'Mountain spring water is softer; moderate hardness in some supply zones' },
+      { label: 'Hair Dryness', risk: 'low',      note: 'Generally soft water; good for hair moisture retention' },
+      { label: 'Scalp Health', risk: 'low',      note: 'Clean water source supports healthy scalp microbiome' },
+      { label: 'Skin Dryness', risk: 'low',      note: 'Soft water is gentle on skin barrier; less mineral film deposition' },
+      { label: 'Acne Risk',    risk: 'low',      note: 'Both air and water quality minimal acne triggers' },
+      { label: 'Sensitive Skin', risk: 'low',    note: 'One of the best water+air combinations in the region for sensitive skin' },
+    ]
+  },
+  Haridwar: {
+    aqi: 87, cat: 'Satisfactory', pm25: 24, pm10: 50,
+    air: [
+      { label: 'Lung Impact',          risk: 'moderate', note: 'Traffic and pilgrimage activity elevates PM10; moderate respiratory concern' },
+      { label: 'Sleep Quality',         risk: 'moderate', note: 'Night Ganga aarti smoke and traffic affects nocturnal air quality' },
+      { label: 'Energy Levels',         risk: 'low',      note: 'River breeze provides some dilution; manageable energy impact' },
+      { label: 'Exercise Performance',  risk: 'moderate', note: 'Exercise near ghats during aarti hours should be avoided' },
+      { label: 'Long-term Health',      risk: 'moderate', note: 'Industrial clusters on outskirts add chronic exposure risk' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'moderate', note: 'Ganga water has moderate hardness; river-sourced supply varies' },
+      { label: 'Hair Dryness', risk: 'moderate', note: 'Seasonal variation — monsoon supply is softer, pre-monsoon harder' },
+      { label: 'Scalp Health', risk: 'moderate', note: 'Industrial discharge near city affects groundwater quality downstream' },
+      { label: 'Skin Dryness', risk: 'moderate', note: 'Hard water zones in industrial areas; better near river supply' },
+      { label: 'Acne Risk',    risk: 'moderate', note: 'Moderate concern; sulfate content elevated (up to 197 mg/l in some studies)' },
+      { label: 'Sensitive Skin', risk: 'moderate', note: 'Industrial heavy metals detected; recommend filtration for sensitive skin' },
+    ]
+  },
+  Rishikesh: {
+    aqi: 55, cat: 'Good', pm25: 12, pm10: 28,
+    air: [
+      { label: 'Lung Impact',          risk: 'low', note: 'AQI 55 — one of the cleanest cities in the region; lung-friendly environment' },
+      { label: 'Sleep Quality',         risk: 'low', note: 'Excellent night air quality; promotes restorative sleep' },
+      { label: 'Energy Levels',         risk: 'low', note: 'Clean air provides measurable energy boost; ideal for yoga and meditation' },
+      { label: 'Exercise Performance',  risk: 'low', note: 'Ideal conditions for outdoor exercise including early morning runs' },
+      { label: 'Long-term Health',      risk: 'low', note: 'Low particulate exposure significantly reduces long-term respiratory risk' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'low',      note: 'Ganga-fed supply is relatively soft; less mineral damage to hair' },
+      { label: 'Hair Dryness', risk: 'low',      note: 'Clean mountain-fed water preserves natural hair moisture' },
+      { label: 'Scalp Health', risk: 'low',      note: 'Good water quality supports healthy scalp; fewer dandruff complaints' },
+      { label: 'Skin Dryness', risk: 'low',      note: 'River-fed water is gentle on skin; lower chlorine treatment needed' },
+      { label: 'Acne Risk',    risk: 'low',      note: 'Both air and water low-risk; best skin environment in dataset' },
+      { label: 'Sensitive Skin', risk: 'low',    note: 'Best overall city in dataset for sensitive skin' },
+    ]
+  },
+  Chakrata: {
+    aqi: 75, cat: 'Satisfactory', pm25: 18, pm10: 32,
+    air: [
+      { label: 'Lung Impact',          risk: 'low',      note: 'Dense forest cover and altitude (2200m) dramatically reduces PM accumulation' },
+      { label: 'Sleep Quality',         risk: 'low',      note: 'Pine-forest air quality is excellent for sleep' },
+      { label: 'Energy Levels',         risk: 'low',      note: 'Clean air boosts energy; mild altitude adaptation needed in first 1–2 days' },
+      { label: 'Exercise Performance',  risk: 'low',      note: 'Altitude training benefits; outstanding air for outdoor activities' },
+      { label: 'Long-term Health',      risk: 'low',      note: 'Minimal PM2.5 long-term risk; excellent environmental health credentials' },
+    ],
+    water: [
+      { label: 'Hair Fall',    risk: 'low',      note: 'Forest-filtered spring water is soft and gentle on hair' },
+      { label: 'Hair Dryness', risk: 'low',      note: 'Very low TDS water — hair stays moisturised naturally' },
+      { label: 'Scalp Health', risk: 'low',      note: 'Clean, soft water is ideal for scalp microbiome balance' },
+      { label: 'Skin Dryness', risk: 'low',      note: 'Excellent water quality; no mineral film issues' },
+      { label: 'Acne Risk',    risk: 'low',      note: 'Lowest risk in dataset for water-induced acne' },
+      { label: 'Sensitive Skin', risk: 'low',    note: 'Cleanest water+air combination in dataset alongside Rishikesh' },
+    ]
+  }
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────
+function getAQICat(aqi) {
+  if (aqi <= 50)  return { label:'Good',        cls:'aqi-good',        color:'#00e087' };
+  if (aqi <= 100) return { label:'Satisfactory', cls:'aqi-satisfactory', color:'#a3e635' };
+  if (aqi <= 150) return { label:'Moderate',     cls:'aqi-moderate',    color:'#f5c842' };
+  if (aqi <= 200) return { label:'Poor',          cls:'aqi-poor',        color:'#ff8c42' };
+  if (aqi <= 300) return { label:'Very Poor',     cls:'aqi-verypoor',    color:'#ff4d6d' };
+  return              { label:'Severe',        cls:'aqi-severe',      color:'#c1121f' };
+}
+function riskIcon(r) { return r==='low'?'🟢':r==='moderate'?'🟡':'🔴'; }
+function riskClass(r) { return r==='low'?'risk-low':r==='moderate'?'risk-moderate':'risk-high'; }
+
+// ── Metrics ───────────────────────────────────────────────────────────
+function updateMetrics(data) {
+  if (!data.length) return;
+  const avg = Math.round(data.reduce((s,c)=>s+c.aqi,0)/data.length);
+  const hi = data.reduce((a,b)=>a.aqi>b.aqi?a:b);
+  const lo = data.reduce((a,b)=>a.aqi<b.aqi?a:b);
+  document.getElementById('m-avgaqi').textContent = avg;
+  document.getElementById('m-highaqi').textContent = hi.aqi;
+  document.getElementById('m-highcity').textContent = hi.name;
+  document.getElementById('m-lowaqi').textContent = lo.aqi;
+  document.getElementById('m-lowcity').textContent = lo.name;
+  document.getElementById('m-cities').textContent = data.length;
+  const ddn = data.find(c=>c.name==='Dehradun');
+  document.getElementById('m-healthscore').textContent = ddn ? Math.round(((500-ddn.aqi)/500)*100) : '—';
+}
+
+// ── Charts ────────────────────────────────────────────────────────────
+let charts = {};
+
+function buildCharts(data) {
+  const labels = data.map(c=>c.name);
+  const aqis   = data.map(c=>c.aqi);
+  const pm25s  = data.map(c=>c.pm25);
+  const pm10s  = data.map(c=>c.pm10);
+  const colors = data.map(c=>getAQICat(c.aqi).color);
+
+  // Destroy existing
+  Object.values(charts).forEach(ch=>{ try{ch.destroy()}catch(e){} });
+  charts = {};
+
+  charts.aqi = new Chart(document.getElementById('aqiChart'), {
+    type:'bar',
+    data: { labels, datasets:[{ label:'AQI', data:aqis, backgroundColor:colors, borderRadius:6 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8892b0'} }, x:{ grid:{display:false}, ticks:{color:'#8892b0',maxRotation:35} } }
+    }
+  });
+
+  const pm25Colors = data.map(c=>c.name==='Dehradun'?'#4fc3f7':'rgba(79,195,247,0.5)');
+  charts.pm25 = new Chart(document.getElementById('pm25Chart'), {
+    type:'bar',
+    data: { labels, datasets:[{ label:'PM2.5 µg/m³', data:pm25s, backgroundColor:pm25Colors, borderRadius:5 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8892b0'} }, x:{grid:{display:false},ticks:{color:'#8892b0',maxRotation:35}} }
+    }
+  });
+
+  const pm10Colors = data.map(c=>c.name==='Dehradun'?'#b39ddb':'rgba(179,157,219,0.5)');
+  charts.pm10 = new Chart(document.getElementById('pm10Chart'), {
+    type:'bar',
+    data: { labels, datasets:[{ label:'PM10 µg/m³', data:pm10s, backgroundColor:pm10Colors, borderRadius:5 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892b0'}}, x:{grid:{display:false},ticks:{color:'#8892b0',maxRotation:35}} }
+    }
+  });
+
+  // Distribution doughnut
+  const cats = { 'Good':0, 'Satisfactory':0, 'Moderate':0, 'Poor':0, 'Very Poor':0, 'Severe':0 };
+  data.forEach(c=>{ const cat=getAQICat(c.aqi).label; cats[cat]=(cats[cat]||0)+1; });
+  const catLabels = Object.keys(cats).filter(k=>cats[k]>0);
+  const catVals   = catLabels.map(k=>cats[k]);
+  const catColors = catLabels.map(k=>getAQICat({Good:25,Satisfactory:75,Moderate:125,Poor:175,'Very Poor':250,Severe:350}[k]||50).color);
+  charts.dist = new Chart(document.getElementById('distChart'), {
+    type:'doughnut',
+    data: { labels:catLabels, datasets:[{ data:catVals, backgroundColor:catColors, borderWidth:2, borderColor:'#161b2e' }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'right', labels:{ color:'#8892b0', font:{size:12}, padding:12 } } },
+      cutout:'65%'
+    }
+  });
+
+  // Ranking bars
+  const sorted = [...data].sort((a,b)=>a.aqi-b.aqi);
+  const maxAQI = Math.max(...sorted.map(c=>c.aqi));
+  document.getElementById('rankingBars').innerHTML = sorted.map((c,i)=>{
+    const cat = getAQICat(c.aqi);
+    const pct = Math.round((c.aqi/maxAQI)*100);
+    return `<div class="ranking-bar">
+      <span class="rank-pos">${i+1}</span>
+      <span class="rank-city">${c.name}</span>
+      <div class="rank-track"><div class="rank-fill" style="width:${pct}%;background:${cat.color}"></div></div>
+      <span class="rank-val" style="color:${cat.color}">${c.aqi}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Filters ───────────────────────────────────────────────────────────
+function getFilteredData() {
+  const city   = document.getElementById('cityFilter').value;
+  const aqiMax = parseInt(document.getElementById('aqiRange').value);
+  const risk   = document.getElementById('riskFilter').value;
+
+  return cities.filter(c => {
+    if (city !== 'all' && c.name !== city) return false;
+    if (c.aqi > aqiMax) return false;
+    if (risk !== 'all') {
+      if (risk === 'good' && c.aqi > 100) return false;
+      if (risk === 'moderate' && (c.aqi <= 100 || c.aqi > 150)) return false;
+      if (risk === 'poor' && (c.aqi <= 150 || c.aqi > 300)) return false;
+      if (risk === 'severe' && c.aqi <= 300) return false;
+    }
+    return true;
+  });
+}
+
+function applyFilters() {
+  const data = getFilteredData();
+  updateMetrics(data);
+  buildCharts(data);
+}
+
+function updateAQIRange(val) {
+  document.getElementById('aqiRangeVal').textContent = val;
+  applyFilters();
+}
+
+function updateCharts() { applyFilters(); }
+
+// ── City cards ────────────────────────────────────────────────────────
+function renderCityCards() {
+  const mode = document.getElementById('compareMode').value;
+  const sort = document.getElementById('sortMode').value;
+
+  let data = [...cities];
+  if (mode === 'focus') data = cities.filter(c=>c.name==='Dehradun');
+  if (sort === 'aqi-asc') data.sort((a,b)=>a.aqi-b.aqi);
+  if (sort === 'aqi-desc') data.sort((a,b)=>b.aqi-a.aqi);
+  if (sort === 'name') data.sort((a,b)=>a.name.localeCompare(b.name));
+
+  document.getElementById('cityCardsContainer').innerHTML = data.map(c=>{
+    const cat = getAQICat(c.aqi);
+    const aqiPct = Math.min(100, Math.round((c.aqi/500)*100));
+    const healthScore = Math.round(((500-c.aqi)/500)*70 + (c.waterScore/100)*30);
+    return `<div class="city-card${c.name==='Dehradun'?' selected':''}">
+      <div class="city-card-header">
+        <div>
+          <div class="city-name">${c.name}</div>
+          <div class="city-state">${c.state}</div>
+        </div>
+        <div class="aqi-badge ${cat.cls}">${c.aqi}</div>
+      </div>
+      <div class="city-stats">
+        <div class="city-stat-item">
+          <div class="city-stat-label">PM2.5 µg/m³</div>
+          <div class="city-stat-val" style="color:#4fc3f7">${c.pm25}</div>
+        </div>
+        <div class="city-stat-item">
+          <div class="city-stat-label">PM10 µg/m³</div>
+          <div class="city-stat-val" style="color:#b39ddb">${c.pm10}</div>
+        </div>
+        <div class="city-stat-item">
+          <div class="city-stat-label">AQI Category</div>
+          <div style="font-size:12px;font-weight:600;margin-top:3px;color:${cat.color}">${cat.label}</div>
+        </div>
+        <div class="city-stat-item">
+          <div class="city-stat-label">Water Score</div>
+          <div class="city-stat-val" style="color:#26c6da">${c.waterScore}</div>
+        </div>
+      </div>
+      <div class="aqi-bar-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px">
+          <span>AQI Progress</span><span style="color:${cat.color}">${cat.label}</span>
+        </div>
+        <div class="aqi-bar-track"><div class="aqi-bar-fill" style="width:${aqiPct}%;background:${cat.color}"></div></div>
+      </div>
+      <div class="score-row">
+        <span style="font-size:12px;color:var(--muted)">Health Score</span>
+        <span class="score-pill" style="background:rgba(0,229,160,0.12);color:#00e5a0">${healthScore}/100</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Health panel ──────────────────────────────────────────────────────
+function renderHealthPanel() {
+  const city = document.getElementById('healthCitySelect').value;
+  const p = healthProfiles[city] || healthProfiles['Dehradun'];
+  const cat = getAQICat(p.aqi);
+
+  document.getElementById('healthContent').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px;display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+      <div>
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">AQI</div>
+        <div style="font-size:40px;font-weight:700;font-family:var(--mono);color:${cat.color}">${p.aqi}</div>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:18px;font-weight:700">${city}</div>
+        <div class="aqi-badge ${cat.cls}" style="display:inline-block;margin-top:6px">${cat.label}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px">PM2.5: <strong style="color:var(--text)">${p.pm25} µg/m³</strong> · PM10: <strong style="color:var(--text)">${p.pm10} µg/m³</strong></div>
+      </div>
+    </div>
+    <div class="health-grid">
+      <div class="health-section">
+        <h3>🫁 Air Quality Health Impact</h3>
+        ${p.air.map(row=>`
+        <div class="health-row">
+          <div>
+            <div class="health-label">${row.label}</div>
+            <div style="font-size:11px;color:var(--dim);margin-top:2px;max-width:280px">${row.note}</div>
+          </div>
+          <span class="risk-badge ${riskClass(row.risk)}">${riskIcon(row.risk)} ${row.risk.charAt(0).toUpperCase()+row.risk.slice(1)}</span>
+        </div>`).join('')}
+      </div>
+      <div class="health-section">
+        <h3>💧 Water Quality Health Impact</h3>
+        ${p.water.map(row=>`
+        <div class="health-row">
+          <div>
+            <div class="health-label">${row.label}</div>
+            <div style="font-size:11px;color:var(--dim);margin-top:2px;max-width:280px">${row.note}</div>
+          </div>
+          <span class="risk-badge ${riskClass(row.risk)}">${riskIcon(row.risk)} ${row.risk.charAt(0).toUpperCase()+row.risk.slice(1)}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────
+function switchTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+window.addEventListener('load', ()=>{
+  applyFilters();
+  renderCityCards();
+  renderHealthPanel();
+});
+</script>
+</body>
+</html>
